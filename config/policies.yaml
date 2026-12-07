@@ -1,0 +1,636 @@
+# Acme AI Governance Policy Framework (PRD section 6).
+#
+# AI-001 .. AI-008 are the original requirements from the brief (category: core)
+# and must stay intact. AI-009 .. AI-020 are proposed extensions (category:
+# extension) and are reported separately.
+#
+# Every control carries:
+#   evaluation_criteria  - what the assessment checks
+#   required_evidence    - the evidence items that satisfy it. `mandatory` items
+#                          must all be covered by verified supporting evidence for
+#                          COMPLIANT (app/assessment/policy_engine.py).
+#                          `question` + `options` form the clarification bank: an
+#                          owner's answer maps deterministically to evidence:
+#                            supports  -> supporting evidence
+#                            partial   -> supporting evidence + a recorded gap
+#                            violates  -> evidence of a violation
+#                            unknown   -> no evidence (stays a gap)
+#   applicability        - always | external_ai (NOT_APPLICABLE only when the
+#                          submission states no third-party AI or integrations)
+#   severity             - severity of a NON_COMPLIANT finding
+#
+# Publishing a new version: edit, bump policy_version, run the API (or
+# `make seed`); old versions stay in governance_policies and old assessments
+# keep pointing at the version they were assessed against.
+policy_version: AI-POL-2026.2
+effective_from: 2026-12-01
+
+controls:
+  # ===========================================================================
+  - code: AI-001
+    name: Business Ownership
+    category: core
+    severity: medium
+    applicability: always
+    requirement: AI applications must have an identified business owner.
+    description: >
+      Every AI application needs a named, accountable business owner in a named
+      department, with an escalation contact, so that risk decisions and incidents
+      have someone answerable for them.
+    evaluation_criteria:
+      - A business owner is named.
+      - The owner is accountable for the application and its outcomes.
+      - The responsible department is documented.
+      - An escalation contact exists.
+    required_evidence:
+      - key: owner_named
+        label: Business owner name and job title
+        mandatory: true
+        question: Who is the accountable business owner of this AI application?
+        options:
+          - {text: "A named individual with a job title (given in the submission)", effect: supports}
+          - {text: "A team or department, but no named individual", effect: partial}
+          - {text: "Not yet decided", effect: unknown}
+      - key: department
+        label: Responsible department
+        mandatory: true
+      - key: escalation_contact
+        label: Escalation contact for incidents
+        mandatory: false
+        question: Is there a named escalation contact for incidents involving this application?
+        options:
+          - {text: "Yes, a named escalation contact and on-call route", effect: supports}
+          - {text: "Only the general service desk", effect: partial}
+          - {text: "No", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+
+  # ===========================================================================
+  - code: AI-002
+    name: Sensitive Data Protection
+    category: core
+    severity: critical
+    applicability: always
+    requirement: Sensitive or confidential information must not be submitted to an AI system without appropriate controls.
+    description: >
+      Personal data (PII), financial information, employee records and other
+      confidential data may only be processed by an AI system - and especially
+      sent to an external LLM - with classification, minimisation, masking or
+      tokenisation, encryption, understood provider retention and training terms,
+      and data residency addressed.
+    evaluation_criteria:
+      - Identify whether PII, financial information or employee records are processed.
+      - Identify whether sensitive data is sent to an external LLM provider.
+      - Data is encrypted in transit and at rest.
+      - Data is masked, tokenised or minimised before reaching the model where appropriate.
+      - Provider retention and training practices are understood.
+      - Data residency requirements are addressed.
+    required_evidence:
+      - key: data_classification
+        label: Data classification of the data processed
+        mandatory: true
+        question: What is the highest classification of data the AI application processes?
+        options:
+          - {text: "Public", effect: supports}
+          - {text: "Internal", effect: supports}
+          - {text: "Confidential (e.g. customer PII, account data, employee records)", effect: supports}
+          - {text: "Restricted (e.g. credentials, security logs, special category data)", effect: supports}
+          - {text: "Not yet classified", effect: unknown}
+      - key: masking
+        label: Masking, tokenisation or minimisation before the model
+        mandatory: true
+        question: Is sensitive data masked, tokenised or removed before it is sent to the model?
+        options:
+          - {text: "Yes, automated masking/tokenisation before every model call", effect: supports}
+          - {text: "Partially (some fields only, or manual)", effect: partial}
+          - {text: "No, data is sent as-is", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+      - key: encryption
+        label: Encryption in transit and at rest
+        mandatory: true
+        question: Is data encrypted in transit (TLS) and at rest, including when sent to the LLM provider?
+        options:
+          - {text: "Yes, in transit and at rest", effect: supports}
+          - {text: "In transit only", effect: partial}
+          - {text: "No", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+      - key: provider_data_terms
+        label: Provider retention and training terms understood
+        mandatory: true
+        question: Does the model provider use submitted data for training or retain it?
+        options:
+          - {text: "No training and zero/limited retention, contractually agreed", effect: supports}
+          - {text: "Retention applies but no training, contractually agreed", effect: partial}
+          - {text: "Yes, data may be used for training", effect: violates}
+          - {text: "Not known", effect: unknown}
+          - {text: "Not applicable - model hosted by Acme", effect: supports}
+      - key: residency
+        label: Data residency addressed
+        mandatory: false
+        question: Where is data processed and stored by the AI service?
+        options:
+          - {text: "In an approved region that meets residency requirements", effect: supports}
+          - {text: "Outside approved regions", effect: violates}
+          - {text: "Not known", effect: unknown}
+
+  # ===========================================================================
+  - code: AI-003
+    name: Human Oversight
+    category: core
+    severity: high
+    applicability: always
+    requirement: AI-generated outputs used for business decisions must have appropriate human oversight.
+    description: >
+      Humans must review AI recommendations before they affect customers,
+      employees or the business, be able to override them, and be accountable for
+      the final decision, which is recorded. High-impact decisions require
+      explicit human approval; AI must not be the sole basis of a decision about a person.
+    evaluation_criteria:
+      - Humans review AI-generated recommendations before they are acted on.
+      - Humans can override recommendations.
+      - High-impact decisions are subject to human approval.
+      - The reviewer is accountable and the final decision is recorded.
+    required_evidence:
+      - key: review_workflow
+        label: Human review workflow before outputs are acted on
+        mandatory: true
+        question: Does a human review every AI output before it is acted on or sent?
+        options:
+          - {text: "Yes, every output is reviewed and approved by a person", effect: supports}
+          - {text: "Only a sample, or only some outputs", effect: partial}
+          - {text: "No, outputs are acted on automatically", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+      - key: override
+        label: Override mechanism
+        mandatory: true
+        question: Can the reviewer edit, reject or override the AI's output?
+        options:
+          - {text: "Yes, edit, reject or override", effect: supports}
+          - {text: "Accept or reject only", effect: partial}
+          - {text: "No", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+      - key: decision_record
+        label: Accountable reviewer and recorded final decision
+        mandatory: false
+        question: Is the final human decision recorded with the reviewer's identity?
+        options:
+          - {text: "Yes, decision and reviewer identity are logged", effect: supports}
+          - {text: "No", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+
+  # ===========================================================================
+  - code: AI-004
+    name: Logging and Monitoring
+    category: core
+    severity: high
+    applicability: always
+    requirement: AI applications must maintain appropriate logging and monitoring.
+    description: >
+      User activity, AI interactions, agent executions, errors and security events
+      must be logged with a defined retention period and monitored with alerting.
+    evaluation_criteria:
+      - User activities are logged.
+      - AI interactions (prompts/outputs or references) are recorded.
+      - Errors, failures and security events are captured and monitored.
+      - A retention period is defined.
+    required_evidence:
+      - key: activity_logging
+        label: User activity and AI interaction logging
+        mandatory: true
+        question: Are user actions and AI interactions (inputs and outputs) logged?
+        options:
+          - {text: "Yes, both user activity and AI interactions are logged", effect: supports}
+          - {text: "Only one of them", effect: partial}
+          - {text: "No", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+      - key: monitoring_alerting
+        label: Monitoring and alerting of errors and security events
+        mandatory: true
+        question: Are errors and security events monitored with alerting (e.g. sent to the SIEM)?
+        options:
+          - {text: "Yes, monitored with alerting", effect: supports}
+          - {text: "Logged but not monitored", effect: partial}
+          - {text: "No", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+      - key: log_retention
+        label: Defined log retention period
+        mandatory: false
+        question: Is a log retention period defined?
+        options:
+          - {text: "Yes, documented retention period", effect: supports}
+          - {text: "No", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+
+  # ===========================================================================
+  - code: AI-005
+    name: Access Controls
+    category: core
+    severity: high
+    applicability: always
+    requirement: AI applications must have defined access controls.
+    description: >
+      Users must authenticate individually, permissions must be defined in a
+      role-based model and enforced at the backend, users must only reach the data
+      they are authorised for, privileged operations must be controlled, and
+      access must be reviewed periodically.
+    evaluation_criteria:
+      - Authentication is implemented (individual accounts, SSO/MFA).
+      - RBAC and permissions are defined and enforced at the backend.
+      - Users are restricted to authorised data (record-level access).
+      - Privileged operations are controlled.
+      - Access is reviewed periodically.
+    required_evidence:
+      - key: authentication
+        label: Authentication method
+        mandatory: true
+        question: How do users authenticate to the AI application?
+        options:
+          - {text: "Enterprise SSO with MFA", effect: supports}
+          - {text: "Username and password with MFA", effect: supports}
+          - {text: "Username and password without MFA", effect: partial}
+          - {text: "Shared accounts or no authentication", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+      - key: authorization
+        label: Role-based permissions enforced at the backend
+        mandatory: true
+        question: Are user permissions defined by role and enforced by the backend (not only the UI)?
+        options:
+          - {text: "Yes, RBAC enforced server-side", effect: supports}
+          - {text: "Roles exist but enforcement is in the UI only", effect: partial}
+          - {text: "No, all users have the same access", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+      - key: data_scoping
+        label: Users restricted to authorised records
+        mandatory: true
+        question: How is access to underlying records (customers, logs, employees) restricted?
+        options:
+          - {text: "Users can access only records assigned to them", effect: supports}
+          - {text: "Users can access all records in their department", effect: partial}
+          - {text: "All users can access all records", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+      - key: access_review
+        label: Periodic access review
+        mandatory: false
+        question: Is user access reviewed periodically?
+        options:
+          - {text: "Yes, at least quarterly", effect: supports}
+          - {text: "Yearly or ad hoc", effect: partial}
+          - {text: "No", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+
+  # ===========================================================================
+  - code: AI-006
+    name: Third-Party AI Provider Assessment
+    category: core
+    severity: high
+    applicability: external_ai
+    requirement: Third-party AI models and services must undergo appropriate security assessment.
+    description: >
+      External AI providers must pass a vendor security assessment before use;
+      data processing terms (DPA), training use, retention and deletion, provider
+      security posture, contractual and residency requirements must be documented.
+    evaluation_criteria:
+      - Identify whether an external AI provider is used.
+      - The provider has completed a vendor security assessment.
+      - Data processing terms are documented (DPA).
+      - Customer data is not used for model training.
+      - Retention and deletion practices and residency are understood.
+    required_evidence:
+      - key: vendor_assessment
+        label: Completed vendor security assessment
+        mandatory: true
+        question: Has the external AI provider completed Acme's vendor security assessment?
+        options:
+          - {text: "Yes, approved", effect: supports}
+          - {text: "In progress", effect: partial}
+          - {text: "No", effect: violates}
+          - {text: "Unknown", effect: unknown}
+      - key: dpa
+        label: Data Processing Agreement
+        mandatory: true
+        question: Is a Data Processing Agreement in place with the provider?
+        options:
+          - {text: "Yes, signed", effect: supports}
+          - {text: "In negotiation", effect: partial}
+          - {text: "No", effect: violates}
+          - {text: "Unknown", effect: unknown}
+      - key: training_use
+        label: Provider does not train on Acme data
+        mandatory: true
+        question: Does the provider use submitted data for model training?
+        options:
+          - {text: "No, contractually excluded", effect: supports}
+          - {text: "Yes", effect: violates}
+          - {text: "Not known", effect: unknown}
+
+  # ===========================================================================
+  - code: AI-007
+    name: Intended Use and Limitations
+    category: core
+    severity: medium
+    applicability: always
+    requirement: AI applications must have documented intended use and limitations.
+    description: >
+      The purpose, intended users, limitations, prohibited uses and known failure
+      scenarios must be documented, and users must be informed of the AI's limitations.
+    evaluation_criteria:
+      - The purpose is documented.
+      - Intended users are identified.
+      - Limitations and known failure scenarios are documented.
+      - Prohibited uses are defined.
+      - Users are informed about AI limitations.
+    required_evidence:
+      - key: purpose
+        label: Documented purpose
+        mandatory: true
+      - key: intended_users
+        label: Intended users identified
+        mandatory: true
+      - key: limitations
+        label: Documented limitations and prohibited uses
+        mandatory: true
+        question: Are the AI's limitations and prohibited uses documented and shown to users?
+        options:
+          - {text: "Yes, documented and shown to users", effect: supports}
+          - {text: "Documented but not shown to users", effect: partial}
+          - {text: "No", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+
+  # ===========================================================================
+  - code: AI-008
+    name: High-Risk AI Review
+    category: core
+    severity: critical
+    applicability: always
+    requirement: High-risk AI use cases must undergo additional review before deployment.
+    description: >
+      Applications that process sensitive information, influence employment or
+      financial decisions, make decisions affecting individuals, act autonomously
+      or have significant business impact are high risk and need additional
+      security and governance review and approval before deployment. Status is
+      set by the deterministic risk engine (app/assessment/risk_engine.py).
+    evaluation_criteria:
+      - Does the application process sensitive information?
+      - Does it influence employment or financial decisions, or decide about individuals?
+      - Does it have autonomous capabilities or significant business impact?
+      - If high risk, has additional security and governance review been completed?
+    required_evidence:
+      - key: risk_assessment
+        label: Risk assessment
+        mandatory: true
+      - key: additional_review
+        label: Additional governance review record
+        mandatory: true
+
+  # ===========================================================================
+  - code: AI-009
+    name: Secure AI Architecture
+    category: extension
+    severity: high
+    applicability: always
+    requirement: AI applications must use a secure architecture with defined network boundaries and isolation.
+    description: Hosting, network boundaries, segregation of the AI components and exposure to the internet are defined and secured.
+    evaluation_criteria:
+      - Deployment environment and hosting are documented.
+      - Network boundaries and isolation are defined.
+    required_evidence:
+      - key: architecture_documented
+        label: Architecture and hosting documented
+        mandatory: true
+        question: Where is the AI application deployed and how is it isolated?
+        options:
+          - {text: "Acme cloud, private network segment with controlled egress", effect: supports}
+          - {text: "Acme cloud, no specific isolation", effect: partial}
+          - {text: "Third-party SaaS with no Acme network controls", effect: partial}
+          - {text: "Not yet decided", effect: unknown}
+
+  - code: AI-010
+    name: Prompt Injection Protection
+    category: extension
+    severity: high
+    applicability: always
+    requirement: AI applications must protect against malicious instructions in user input and retrieved content.
+    description: Inputs, uploaded files and retrieved content are treated as untrusted, filtered and delimited so they cannot change system behaviour.
+    evaluation_criteria:
+      - User input and retrieved content are treated as untrusted.
+      - Injection detection or filtering is in place.
+    required_evidence:
+      - key: injection_controls
+        label: Prompt-injection controls
+        mandatory: true
+        question: Are user inputs and retrieved content screened for prompt injection?
+        options:
+          - {text: "Yes, filtering and isolation of untrusted content", effect: supports}
+          - {text: "Basic input filtering only", effect: partial}
+          - {text: "No", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+
+  - code: AI-011
+    name: Output Security
+    category: extension
+    severity: medium
+    applicability: always
+    requirement: Generated responses must be validated and must not disclose sensitive information.
+    description: Outputs are validated, screened for sensitive data and kept within the intended format before reaching users or downstream systems.
+    evaluation_criteria:
+      - Outputs are validated or filtered before use.
+      - Sensitive information disclosure is prevented.
+    required_evidence:
+      - key: output_validation
+        label: Output validation and filtering
+        mandatory: true
+        question: Are AI outputs validated or filtered (e.g. for sensitive data) before use?
+        options:
+          - {text: "Yes, automated validation and filtering", effect: supports}
+          - {text: "Only human review", effect: partial}
+          - {text: "No", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+
+  - code: AI-012
+    name: Model Governance
+    category: extension
+    severity: medium
+    applicability: always
+    requirement: Model selection, versioning and changes must be governed.
+    description: The model and version in use are recorded, model selection is justified and model changes go through change control.
+    evaluation_criteria:
+      - Model and version are identified.
+      - Model changes are controlled.
+    required_evidence:
+      - key: model_identified
+        label: Model and version identified
+        mandatory: true
+      - key: model_change_control
+        label: Model change control
+        mandatory: false
+        question: How are model or model-version changes approved?
+        options:
+          - {text: "Formal change approval with testing", effect: supports}
+          - {text: "Informal", effect: partial}
+          - {text: "Provider updates the model without notice", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+
+  - code: AI-013
+    name: Data Retention and Deletion
+    category: extension
+    severity: medium
+    applicability: always
+    requirement: Retention periods and secure deletion must be defined for AI data.
+    description: Prompts, outputs, logs and derived data have defined retention periods and are securely deleted at the end of them.
+    evaluation_criteria:
+      - Retention periods are defined.
+      - Secure deletion is implemented.
+    required_evidence:
+      - key: retention_defined
+        label: Retention period and deletion process
+        mandatory: true
+        question: Are retention periods and a deletion process defined for prompts, outputs and logs?
+        options:
+          - {text: "Yes, defined and automated", effect: supports}
+          - {text: "Defined but manual", effect: partial}
+          - {text: "No", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+
+  - code: AI-014
+    name: Encryption and Key Management
+    category: extension
+    severity: high
+    applicability: always
+    requirement: Data must be encrypted in transit and at rest, and secrets and API keys managed securely.
+    description: TLS everywhere, encryption at rest, and API keys/secrets held in a secrets manager with rotation.
+    evaluation_criteria:
+      - Encryption in transit and at rest.
+      - Secrets and API keys are stored in a secrets manager and rotated.
+    required_evidence:
+      - key: secrets_management
+        label: Secrets and API key management
+        mandatory: true
+        question: Where are API keys and secrets for the AI service stored?
+        options:
+          - {text: "Secrets manager / vault with rotation", effect: supports}
+          - {text: "Environment variables on servers", effect: partial}
+          - {text: "In code or shared documents", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+
+  - code: AI-015
+    name: Third-Party Integration Security
+    category: extension
+    severity: high
+    applicability: external_ai
+    requirement: External integrations must use authenticated, least-privilege access.
+    description: APIs and integrations (CRM, ticketing, SIEM, threat intelligence, HR systems, LLM APIs) use authenticated, least-privilege, read-only access where possible.
+    evaluation_criteria:
+      - Integrations are authenticated.
+      - Integration permissions are least privilege.
+    required_evidence:
+      - key: integration_least_privilege
+        label: Authenticated, least-privilege integrations
+        mandatory: true
+        question: What access do the AI application's integrations (APIs, data sources) have?
+        options:
+          - {text: "Authenticated, read-only or least-privilege service accounts", effect: supports}
+          - {text: "Authenticated, broad permissions", effect: partial}
+          - {text: "Unauthenticated or admin-level", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+
+  - code: AI-016
+    name: AI Evaluation and Testing
+    category: extension
+    severity: medium
+    applicability: always
+    requirement: AI applications must be tested for quality, hallucination and adversarial behaviour before deployment.
+    description: An evaluation plan covers accuracy, hallucination, bias/fairness where people are affected, and adversarial (red-team) testing.
+    evaluation_criteria:
+      - Quality and hallucination testing is planned.
+      - Adversarial and bias testing where relevant.
+    required_evidence:
+      - key: evaluation_plan
+        label: Evaluation and adversarial testing plan
+        mandatory: true
+        question: Has the AI been evaluated for accuracy, hallucination, bias and adversarial attacks?
+        options:
+          - {text: "Yes, documented evaluation including adversarial and bias testing", effect: supports}
+          - {text: "Functional testing only", effect: partial}
+          - {text: "No", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+
+  - code: AI-017
+    name: Incident Response
+    category: extension
+    severity: medium
+    applicability: always
+    requirement: AI-specific incidents must have reporting and escalation procedures.
+    description: There is a process to report, triage and escalate AI incidents (harmful output, data leakage, model misuse), including a kill switch.
+    evaluation_criteria:
+      - AI incident reporting and escalation exist.
+      - The AI feature can be disabled quickly.
+    required_evidence:
+      - key: incident_process
+        label: AI incident response procedure
+        mandatory: true
+        question: Is there an incident procedure for AI failures or misuse, including disabling the AI feature?
+        options:
+          - {text: "Yes, documented with a kill switch", effect: supports}
+          - {text: "General IT incident process only", effect: partial}
+          - {text: "No", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+
+  - code: AI-018
+    name: Change Management
+    category: extension
+    severity: low
+    applicability: always
+    requirement: Production changes to AI applications must be approved and tested.
+    description: Prompts, models, data sources and code changes are approved and tested before release.
+    evaluation_criteria:
+      - Changes to prompts, models and code are approved and tested.
+    required_evidence:
+      - key: change_process
+        label: Change approval and testing
+        mandatory: true
+        question: Are changes to prompts, models and code approved and tested before release?
+        options:
+          - {text: "Yes, formal change management", effect: supports}
+          - {text: "Code only, not prompts/models", effect: partial}
+          - {text: "No", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+
+  - code: AI-019
+    name: Model Access Restrictions
+    category: extension
+    severity: medium
+    applicability: always
+    requirement: Invoking models and privileged AI tools must be restricted to authorised users and services.
+    description: Only authorised users and services can call the model or AI tools with side effects; tool permissions are scoped.
+    evaluation_criteria:
+      - Model and tool invocation is restricted.
+      - Tools with side effects require authorisation.
+    required_evidence:
+      - key: tool_restrictions
+        label: Restricted model and tool access
+        mandatory: true
+        question: Can the AI take actions (tools, API calls with side effects), and who can invoke them?
+        options:
+          - {text: "No actions - read-only / advisory", effect: supports}
+          - {text: "Actions only after human approval by authorised users", effect: supports}
+          - {text: "Actions without approval", effect: violates}
+          - {text: "Not yet decided", effect: unknown}
+
+  - code: AI-020
+    name: Data Provenance and Traceability
+    category: extension
+    severity: low
+    applicability: always
+    requirement: It must be possible to identify the origin of data used in AI-generated conclusions.
+    description: Outputs reference their sources (records, documents, logs) so conclusions can be traced and verified.
+    evaluation_criteria:
+      - Outputs reference the source data they are based on.
+    required_evidence:
+      - key: source_traceability
+        label: Outputs traceable to sources
+        mandatory: true
+        question: Do AI outputs show which records or documents they were based on?
+        options:
+          - {text: "Yes, sources are cited in every output", effect: supports}
+          - {text: "Sometimes", effect: partial}
+          - {text: "No", effect: violates}
+          - {text: "Not yet decided", effect: unknown}

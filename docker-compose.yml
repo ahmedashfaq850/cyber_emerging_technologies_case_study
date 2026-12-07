@@ -1,0 +1,54 @@
+# Full local stack: Redis + Phoenix + migrations/seed + API + Streamlit UI.
+#   docker compose up --build
+services:
+  redis:
+    image: redis:8
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    ports: ["6006:6006"]
+    volumes: ["phoenix-data:/mnt/data"]
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+
+  migrate:
+    build: .
+    env_file: .env
+    environment: &backend-env
+      DATABASE_URL: sqlite:////app/data/acme.db
+      REDIS_URL: redis://redis:6379/0
+      PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006/v1/traces
+      LOG_JSON: "true"
+    command: sh -c "alembic upgrade head && python -m scripts.seed"
+    volumes: ["app-data:/app/data"]
+    depends_on:
+      redis: { condition: service_healthy }
+
+  api:
+    build: .
+    env_file: .env
+    environment:
+      <<: *backend-env
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports: ["8000:8000"]
+    volumes: ["app-data:/app/data"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      phoenix: { condition: service_started }
+
+  ui:
+    build: .
+    environment:
+      UI_API_BASE_URL: http://api:8000
+    command: streamlit run ui/app.py --server.address 0.0.0.0
+    ports: ["8501:8501"]
+    depends_on: [api]
+
+volumes:
+  app-data:
+  phoenix-data:

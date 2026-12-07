@@ -1,0 +1,218 @@
+# =============================================================================
+# Acme AI Security & Compliance Analyst - AI Agent Catalogue
+# =============================================================================
+# This platform is itself an AI system, so it is governed like the applications
+# it assesses. This file is the registry of the system and every agent in it:
+#
+#   system.owner             -> AI-001   agents[].data / profile ceiling -> AI-002
+#   system.human_oversight   -> AI-003   system.logging                  -> AI-004
+#   rbac.yaml + agents.tools -> AI-005   vendors                         -> AI-006
+#   system.documentation     -> AI-007   system.risk                     -> AI-008
+#
+# Validated at start-up (app/shared/catalogue): unknown model profiles, prompt
+# files, tools or controls stop the API. Governance gaps are reported as warnings.
+# The assessment graph only runs agents listed here with a runnable status.
+# =============================================================================
+catalogue_version: 2.0.0
+policy_version: AI-POL-2026.2
+
+system:
+  name: AI Security & Compliance Analyst
+  version: 1.0.0
+  owner:
+    name: Mei Tanaka
+    role: governance_approver
+    team: Cybersecurity & AI Governance
+  documentation:
+    model_card: app/assessment/MODEL_CARD.md
+    intended_use: >
+      First-pass, evidence-backed assessment of proposed AI applications against
+      Acme policies AI-001..AI-020 for a security analyst and a governance approver.
+    limitations:
+      - Evaluates the controls described in the submission and documents; it cannot verify that they exist.
+      - Missing information is reported as UNKNOWN, never as compliant.
+      - Model output can be wrong; every status is set by deterministic rules from verified evidence.
+    prohibited_uses:
+      - Treating an assessment as an approval without the governance approver's decision.
+      - Assessing systems whose documents contain restricted data without redaction.
+  human_oversight:
+    required: true
+    mode: human_in_the_loop
+    description: Every assessment is reviewed by a security analyst and decided by a governance approver.
+  logging:
+    audit_trail: true
+    tracing: true
+    prompt_storage: redacted
+  risk:
+    tier: medium
+    rationale: Advisory output about internal project documents with mandatory two-person human review.
+    additional_review_required: false
+  deployment: third_party_api
+  vendors: [openrouter]
+
+# Third-party AI services and their assessment status (AI-006).
+vendors:
+  openrouter:
+    name: OpenRouter (LLM gateway)
+    type: llm_api
+    hosting: third_party_saas
+    assessment:
+      status: approved_with_conditions   # pending | approved | approved_with_conditions | rejected
+      reference: VRA-2026-014
+      assessed_on: 2026-11-28
+      next_review: 2027-05-28
+      conditions:
+        - Only providers with no-training and zero-data-retention terms may be used.
+        - Personal data must be redacted before prompts leave Acme.
+        - Restricted data requires governance approval per use case.
+
+# Which model an agent uses and the most sensitive data it may receive.
+model_profiles:
+  default:
+    provider: openrouter
+    model: x-ai/grok-4.7
+    fallbacks: [anthropic/claude-haiku-5.5]
+    temperature: 0.0
+    max_tokens: 6000
+    max_data_classification: confidential   # public < internal < confidential < restricted
+  evaluator:
+    provider: openrouter
+    model: anthropic/claude-sonnet-5.5      # eval judge differs from the agent model
+    fallbacks: []
+    temperature: 0.0
+    max_tokens: 4096
+    max_data_classification: internal
+
+# Agents. kind: llm (prompted model) | rules (deterministic code, no model).
+# tools are read-only and executed by code before the model call; agents can
+# never write to the database, change policies or approve anything.
+agents:
+  - id: orchestrator
+    name: Orchestrator (router)
+    kind: rules
+    version: 1.0.0
+    status: approved
+    purpose: Selects specialist agents and controls from the project profile using routing rules R-01..R-08.
+    output_schema: AgentPlan
+    controls: []
+    tools: [read_profile]
+
+  - id: use_case_understanding
+    name: Use-Case Understanding Agent
+    kind: llm
+    version: 1.0.0
+    status: approved
+    purpose: Converts the submission and documents into a structured project profile with verbatim quotes.
+    prompt: understanding
+    output_schema: ProjectProfile
+    controls: []
+    tools: [read_submission]
+    model_profile: default
+
+  - id: privacy_agent
+    name: Privacy & Data Protection Agent
+    kind: llm
+    version: 1.0.0
+    status: approved
+    purpose: Evaluates sensitive data handling, masking, retention and provenance.
+    prompt: specialist
+    output_schema: SpecialistOutput
+    controls: [AI-002, AI-013, AI-020]
+    tools: [read_submission, search_policy]
+    model_profile: default
+
+  - id: security_agent
+    name: Application Security Agent
+    kind: llm
+    version: 1.0.0
+    status: approved
+    purpose: Evaluates authentication, authorisation, architecture, injection, output and secrets controls.
+    prompt: specialist
+    output_schema: SpecialistOutput
+    controls: [AI-005, AI-009, AI-010, AI-011, AI-014]
+    tools: [read_submission, search_policy]
+    model_profile: default
+
+  - id: governance_agent
+    name: AI Governance Agent
+    kind: llm
+    version: 1.0.0
+    status: approved
+    purpose: Evaluates ownership, human oversight, intended use and high-impact decision making.
+    prompt: specialist
+    output_schema: SpecialistOutput
+    controls: [AI-001, AI-003, AI-007]
+    tools: [read_submission, search_policy]
+    model_profile: default
+
+  - id: vendor_agent
+    name: Third-Party & Vendor Risk Agent
+    kind: llm
+    version: 1.0.0
+    status: approved
+    purpose: Evaluates external AI providers and integrations.
+    prompt: specialist
+    output_schema: SpecialistOutput
+    controls: [AI-006, AI-015]
+    tools: [read_submission, search_policy]
+    model_profile: default
+
+  - id: logging_agent
+    name: Logging & Monitoring Agent
+    kind: llm
+    version: 1.0.0
+    status: approved
+    purpose: Evaluates logging, monitoring, alerting and incident response.
+    prompt: specialist
+    output_schema: SpecialistOutput
+    controls: [AI-004, AI-017]
+    tools: [read_submission, search_policy]
+    model_profile: default
+
+  - id: model_governance_agent
+    name: Model Governance & Evaluation Agent
+    kind: llm
+    version: 1.0.0
+    status: approved
+    purpose: Evaluates model selection, versioning, evaluation, change management and model access.
+    prompt: specialist
+    output_schema: SpecialistOutput
+    controls: [AI-012, AI-016, AI-018, AI-019]
+    tools: [read_submission, search_policy]
+    model_profile: default
+
+  - id: evidence_gap_agent
+    name: Evidence & Gap Analysis Agent
+    kind: llm
+    version: 1.0.0
+    status: approved
+    purpose: Finds contradictions and missing evidence and drafts clarification questions; never invents evidence.
+    prompt: evidence_gap
+    output_schema: GapAnalysis
+    controls: []
+    tools: [read_findings, read_question_bank]
+    model_profile: default
+
+  - id: risk_agent
+    name: Risk Assessment Agent
+    kind: llm
+    version: 1.0.0
+    status: approved
+    purpose: Proposes D, B, A, E risk levels with reasons; the deterministic risk engine computes the score.
+    prompt: risk
+    output_schema: RiskProposal
+    controls: [AI-008]
+    tools: [read_profile, read_findings]
+    model_profile: default
+
+  - id: report_agent
+    name: Recommendation & Report Agent
+    kind: llm
+    version: 1.0.0
+    status: approved
+    purpose: Writes the executive summary, remediation priorities and deployment prerequisites from fixed findings.
+    prompt: report
+    output_schema: ReportDraft
+    controls: []
+    tools: [read_findings]
+    model_profile: default

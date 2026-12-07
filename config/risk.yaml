@@ -1,0 +1,18 @@
+# Risk engine configuration (PRD section 11). Thresholds are prototype assumptions.
+version: ARM-2026.1
+bands:            # inclusive lower bounds, checked from the top
+  - {min: 80, level: Critical}
+  - {min: 60, level: High}
+  - {min: 40, level: Medium}
+  - {min: 0,  level: Low}
+dimensions:
+  D: {name: Data sensitivity, levels: {1: public, 2: internal, 3: confidential, 4: restricted}}
+  B: {name: Business impact,  levels: {1: low, 2: moderate, 3: high, 4: critical}}
+  A: {name: AI autonomy,      levels: {1: informational only, 2: drafts - a human acts, 3: primary input to decisions, 4: acts autonomously}}
+  E: {name: Exposure,         levels: {1: internal - no integrations, 2: internal integrations, 3: third-party AI or APIs, 4: customer or public facing}}
+escalations:
+  ESC-001: Decisions about employment, credit or individuals - mandatory additional governance review (AI-008), tier at least High
+  ESC-002: Confidential or restricted data to an external provider without verified masking and DPA
+  ESC-003: External AI provider without a completed vendor security assessment - vendor review required
+  ESC-004: Critical-severity non-compliant finding - approval blocked until resolved
+  ESC-005: Autonomous actions - additional security review required

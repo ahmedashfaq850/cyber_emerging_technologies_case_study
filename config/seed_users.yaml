@@ -1,0 +1,55 @@
+# Demo identities and organisation for the local environment.
+# Passwords are NOT stored here: scripts/seed.py uses SEED_DEMO_PASSWORD from .env.
+departments:
+  - {code: customer_support,    name: Customer Support}
+  - {code: security_operations, name: Security Operations}
+  - {code: human_resources,     name: Human Resources}
+  - {code: finance,             name: Finance}
+  - {code: cyber_governance,    name: Cybersecurity & AI Governance}
+  - {code: platform,            name: Platform Engineering}
+
+users:
+  - username: admin
+    full_name: Priya Raman
+    email: priya.raman@acme.example
+    department: platform
+    roles: [admin]
+
+  - username: ahmed.owner          # PRD 3.3 example project owner
+    full_name: Ahmed Khan
+    email: ahmed.khan@acme.example
+    department: customer_support
+    roles: [project_owner]
+
+  - username: grace.owner
+    full_name: Grace Okafor
+    email: grace.okafor@acme.example
+    department: security_operations
+    roles: [project_owner]
+
+  - username: hana.owner
+    full_name: Hana Suzuki
+    email: hana.suzuki@acme.example
+    department: human_resources
+    roles: [project_owner]
+
+  - username: sam.analyst
+    full_name: Sam Patel
+    email: sam.patel@acme.example
+    department: cyber_governance
+    roles: [security_analyst]
+    scopes: [customer_support, human_resources, finance]
+
+  - username: lee.analyst
+    full_name: Lee Chen
+    email: lee.chen@acme.example
+    department: cyber_governance
+    roles: [security_analyst]
+    scopes: [security_operations]
+
+  - username: mei.approver
+    full_name: Mei Tanaka
+    email: mei.tanaka@acme.example
+    department: cyber_governance
+    roles: [governance_approver]
+    scopes: [customer_support, security_operations, human_resources, finance]

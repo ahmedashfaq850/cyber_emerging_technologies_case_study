@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acme AI Security & Compliance Analyst</title>
+<meta name="claude:search" content="End-to-end design of an agentic AI Security and Compliance Analyst that assesses any proposed AI application against Acme's governance policies AI-001 to AI-020. Large diagrams trace a submission from role-based users through the secure gateway, a LangGraph team of specialist agents, policy retrieval, deterministic policy and risk engines, owner clarification and human approval, followed by role permissions, agents, risk method, data model and locked decisions. Also a solution architecture or system design document.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap">
+<style>
+/* VOICE work: a solution design an interviewer will interrogate, precise and calm
+   IDEA an atlas plate - the assessment route drawn as one line through stations of agents, rules and people
+   PICTURE system flow, the agent graph with its clarification loop, the per-agent wrapper and the lifecycle
+   COLOUR deep sea ground, white ink; pink = LLM agent, sky = deterministic code, white = human decision
+   TYPE Hanken Grotesk 300 very large for the title, Hanken Grotesk for everything else
+   LAYOUT title + figures, then each figure full width with its explanation, then tables of locked decisions */
+:root{color-scheme:dark;--bg:#0a2540;--ink:#ffffff;--soft:#b9cde2;--sky:#8fd3ff;--pink:#ff5c8a;--panel:#0f3157;--hum:#143a63;--rule:#244a73}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.band+.band{border-top:1px solid var(--rule)}
+h1{font-weight:300;font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance;max-width:20ch}
+h2{font-weight:600;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.01em;margin:0 0 14px;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 8px;color:var(--sky)}
+p{margin:0 0 12px;max-width:72ch}
+.lede{color:var(--soft);font-size:17px}
+.head{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:32px;align-items:end;margin-bottom:22px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule)}
+.figs div{background:var(--bg);padding:12px 14px}
+.figs b{display:block;font-size:clamp(26px,3vw,34px);font-weight:300;line-height:1.1;color:var(--sky)}
+.figs span{font-size:13px;color:var(--soft)}
+nav.scroll{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:14px;margin:0 0 26px}
+nav a{color:var(--soft);text-decoration:none;border-bottom:1px solid var(--rule);padding:6px 0}
+nav a:hover,nav a:focus-visible{color:var(--ink);border-color:var(--sky)}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+figure{margin:0}
+.diagram svg{display:block;width:100%;min-width:1000px;height:auto}
+.diagram.small svg{min-width:860px}
+figcaption{color:var(--soft);font-size:14px;margin-top:12px;max-width:none}
+svg text{font-family:"Hanken Grotesk",system-ui,sans-serif}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--sky);padding:8px 10px;border-bottom:1px solid var(--sky);font-size:14px}
+td{padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+td:first-child{font-weight:600}
+td.c{text-align:center}
+.y{color:var(--sky)}.n{color:#7f97b2}.p{color:var(--pink)}
+ol.steps{padding-left:1.4em;margin:0;columns:2;column-gap:40px}
+ol.steps li{break-inside:avoid;padding:0 0 10px}
+ol.steps b{color:var(--sky)}
+.note{font-size:13px;color:var(--soft);margin-top:14px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:9px;border:1px solid currentColor;white-space:nowrap}
+a{color:var(--sky)}
+@media(max-width:900px){.head,.cols{grid-template-columns:minmax(0,1fr)}ol.steps{columns:1}}
+@media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--soft);font-weight:400}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band">
+ <div class="wrap">
+  <div class="head">
+   <div>
+    <h1>Agents analyse, rules decide the status, people approve</h1>
+    <p class="lede">Acme's Cybersecurity &amp; AI Governance team receives AI project briefs from every department. This platform takes any brief, runs a team of specialist agents over it against policies AI-001 to AI-020, asks the owner when evidence is missing, scores risk in code, and hands a cited report to a security analyst and a governance approver who make the final call.</p>
+   </div>
+   <div class="figs" aria-label="Design at a glance">
+    <div><b>4</b><span>platform roles</span></div>
+    <div><b>10</b><span>LLM agents + router</span></div>
+    <div><b>8 + 12</b><span>core + extension controls</span></div>
+    <div><b>13</b><span>steps, login to decision</span></div>
+   </div>
+  </div>
+  <nav class="scroll" aria-label="Sections">
+   <a href="#system">System flow</a><a href="#graph">Agent graph</a><a href="#wrapper">Per-agent controls</a><a href="#lifecycle">Lifecycle</a><a href="#walk">How it works</a><a href="#roles">Roles</a><a href="#agents">Agents</a><a href="#risk">Risk method</a><a href="#data">Data model</a><a href="#decisions">Locked decisions</a>
+  </nav>
+
+  <figure class="diagram" id="system">
+   <div class="scroll">
+   <svg viewBox="0 0 1200 600" role="img" aria-label="System flow. Four roles use the Streamlit workspace, which calls only the FastAPI gateway. The gateway authenticates, authorises with department and assignment scope, validates and scans input, runs injection and PII guards and an egress policy before the LangGraph assessment graph runs. The graph sends only redacted prompts to OpenRouter, reads cited policy chunks from a local knowledge base, traces to Phoenix, checkpoints to Redis and writes versioned results and a hash-chained audit trail to SQLite.">
+    <defs>
+     <marker id="as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8fd3ff"/></marker>
+     <marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff5c8a"/></marker>
+    </defs>
+    <g font-size="12" fill="#b9cde2">
+     <text x="20" y="30">People · Layer 1 RBAC</text><text x="230" y="30">Workspace</text><text x="410" y="30">Secure gateway</text><text x="640" y="30">Assessment engine · Layer 2</text><text x="950" y="30">Shared services</text>
+    </g>
+    <g>
+     <rect x="20" y="50" width="170" height="70" rx="6" fill="#143a63" stroke="#fff" stroke-width="2"/>
+     <rect x="20" y="140" width="170" height="70" rx="6" fill="#143a63" stroke="#fff" stroke-width="2"/>
+     <rect x="20" y="230" width="170" height="70" rx="6" fill="#143a63" stroke="#fff" stroke-width="2"/>
+     <rect x="20" y="320" width="170" height="70" rx="6" fill="#143a63" stroke="#fff" stroke-width="2"/>
+    </g>
+    <g font-size="14" font-weight="600" fill="#fff"><text x="34" y="78">Project owner</text><text x="34" y="168">Security analyst</text><text x="34" y="258">Governance approver</text><text x="34" y="348">Admin</text></g>
+    <g font-size="12" fill="#b9cde2"><text x="34" y="100">submits · answers</text><text x="34" y="190">reviews · requests info</text><text x="34" y="280">approves · rejects</text><text x="34" y="370">users · roles · policies</text></g>
+    <g stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#as)"><line x1="190" y1="85" x2="228" y2="85"/><line x1="190" y1="175" x2="228" y2="175"/><line x1="190" y1="265" x2="228" y2="265"/><line x1="190" y1="355" x2="228" y2="355"/></g>
+    <rect x="230" y="50" width="140" height="340" rx="6" fill="#0f3157" stroke="#8fd3ff"/>
+    <text x="300" y="80" text-anchor="middle" font-size="14" font-weight="600" fill="#fff">Streamlit</text>
+    <g font-size="12" fill="#b9cde2" text-anchor="middle"><text x="300" y="104">role dashboards</text><text x="300" y="124">talks to API only</text><text x="300" y="144">no DB access</text></g>
+    <line x1="370" y1="220" x2="408" y2="220" stroke="#8fd3ff" stroke-width="2" marker-end="url(#as)"/>
+    <text x="389" y="210" text-anchor="middle" font-size="11" fill="#b9cde2">JWT</text>
+    <rect x="410" y="50" width="190" height="340" rx="6" fill="#0f3157" stroke="#8fd3ff"/>
+    <text x="505" y="76" text-anchor="middle" font-size="14" font-weight="600" fill="#fff">FastAPI gateway</text>
+    <g fill="#0a2540" stroke="#8fd3ff">
+     <rect x="424" y="92" width="162" height="48" rx="4"/><rect x="424" y="148" width="162" height="48" rx="4"/><rect x="424" y="204" width="162" height="48" rx="4"/><rect x="424" y="260" width="162" height="48" rx="4"/><rect x="424" y="316" width="162" height="48" rx="4"/>
+    </g>
+    <g font-size="13" font-weight="600" fill="#fff"><text x="436" y="112">AuthN</text><text x="436" y="168">AuthZ + data scope</text><text x="436" y="224">Validate + scan</text><text x="436" y="280">Injection + PII guards</text><text x="436" y="336">Egress policy</text></g>
+    <g font-size="11" fill="#b9cde2"><text x="436" y="130">JWT · session · lockout</text><text x="436" y="186">role · dept · assignment</text><text x="436" y="242">schema · type · macros</text><text x="436" y="298">rules · Presidio PII</text><text x="436" y="354">data class vs model</text></g>
+    <line x1="600" y1="340" x2="638" y2="340" stroke="#ff5c8a" stroke-width="2.5" marker-end="url(#ap)"/>
+    <text x="619" y="330" text-anchor="middle" font-size="11" fill="#ff5c8a">clean</text>
+    <rect x="640" y="50" width="270" height="340" rx="6" fill="#0f3157" stroke="#ff5c8a" stroke-width="1.5"/>
+    <text x="775" y="76" text-anchor="middle" font-size="14" font-weight="600" fill="#fff">LangGraph assessment graph</text>
+    <g font-size="12.5" fill="#fff">
+     <text x="676" y="108">Prepare, then understand</text><text x="676" y="140">Orchestrator router (rules)</text><text x="676" y="172">6 specialist agents, parallel</text><text x="676" y="204">Evidence &amp; gap analysis</text><text x="676" y="236">Policy engine → risk engine</text><text x="676" y="268">Report agent</text><text x="676" y="300">Persist version n</text><text x="676" y="332">Owner, if questions remain</text><text x="676" y="364">Analyst → approver</text>
+    </g>
+    <g fill="#ff5c8a"><circle cx="662" cy="168" r="5"/><circle cx="662" cy="200" r="5"/><circle cx="662" cy="264" r="5"/></g>
+    <g fill="#8fd3ff"><rect x="657" y="99" width="10" height="10"/><rect x="657" y="131" width="10" height="10"/><rect x="657" y="227" width="10" height="10"/><rect x="657" y="291" width="10" height="10"/></g>
+    <g fill="#fff"><path d="M662 322l6 6-6 6-6-6z"/><path d="M662 354l6 6-6 6-6-6z"/></g>
+    <rect x="950" y="50" width="230" height="70" rx="6" fill="#0f3157" stroke="#ff5c8a"/>
+    <text x="964" y="78" font-size="14" font-weight="600" fill="#fff">OpenRouter</text><text x="964" y="100" font-size="12" fill="#b9cde2">Grok 4.7 → Haiku fallback</text>
+    <line x1="910" y1="85" x2="948" y2="85" stroke="#ff5c8a" stroke-width="2" marker-end="url(#ap)"/>
+    <text x="929" y="128" text-anchor="middle" font-size="11" fill="#ff5c8a">redacted</text><text x="929" y="142" text-anchor="middle" font-size="11" fill="#ff5c8a">only</text>
+    <rect x="950" y="160" width="230" height="96" rx="6" fill="#0f3157" stroke="#8fd3ff"/>
+    <text x="964" y="186" font-size="14" font-weight="600" fill="#fff">Policy knowledge base</text>
+    <g font-size="12" fill="#b9cde2"><text x="964" y="206">AI-001…020 · versioned</text><text x="964" y="224">sqlite-vec + FTS5</text><text x="964" y="242">local embeddings, no egress</text></g>
+    <line x1="948" y1="208" x2="912" y2="208" stroke="#8fd3ff" stroke-width="2" marker-end="url(#as)"/>
+    <text x="929" y="198" text-anchor="middle" font-size="11" fill="#b9cde2">cited</text>
+    <rect x="950" y="296" width="230" height="70" rx="6" fill="#0f3157" stroke="#8fd3ff" stroke-dasharray="5 4"/>
+    <text x="964" y="324" font-size="14" font-weight="600" fill="#fff">Arize Phoenix</text><text x="964" y="346" font-size="12" fill="#b9cde2">span per agent · tokens · latency</text>
+    <line x1="910" y1="331" x2="948" y2="331" stroke="#8fd3ff" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#as)"/>
+    <rect x="20" y="430" width="350" height="90" rx="6" fill="none" stroke="#244a73"/>
+    <text x="34" y="456" font-size="13" font-weight="600" fill="#fff">Two security layers</text>
+    <g font-size="12" fill="#b9cde2"><text x="34" y="478">Layer 1 protects this platform: left of the pink line</text><text x="34" y="498">Layer 2 is the agents' assessment of submitted apps</text></g>
+    <rect x="410" y="430" width="370" height="90" rx="6" fill="#0f3157" stroke="#8fd3ff"/>
+    <text x="424" y="456" font-size="14" font-weight="600" fill="#fff">SQLite · system of record</text>
+    <g font-size="12" fill="#b9cde2"><text x="424" y="478">projects · documents · assessment versions</text><text x="424" y="498">findings · evidence · reviews · hash-chained audit</text></g>
+    <rect x="800" y="430" width="180" height="90" rx="6" fill="#0f3157" stroke="#8fd3ff"/>
+    <text x="814" y="456" font-size="14" font-weight="600" fill="#fff">Redis</text>
+    <g font-size="12" fill="#b9cde2"><text x="814" y="478">graph checkpoints</text><text x="814" y="498">cache · rate limits</text></g>
+    <rect x="1000" y="430" width="180" height="90" rx="6" fill="#0f3157" stroke="#8fd3ff"/>
+    <text x="1014" y="456" font-size="14" font-weight="600" fill="#fff">Upload store</text>
+    <g font-size="12" fill="#b9cde2"><text x="1014" y="478">sha256 · scan status</text><text x="1014" y="498">extracted text only</text></g>
+    <g stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#as)"><line x1="480" y1="390" x2="480" y2="428"/><line x1="720" y1="390" x2="720" y2="428"/><line x1="860" y1="390" x2="860" y2="428"/></g>
+    <g font-size="11" fill="#b9cde2"><text x="488" y="414">audit every action</text><text x="728" y="414">versions</text><text x="868" y="414">interrupt()</text></g>
+    <g font-size="12" fill="#b9cde2">
+     <circle cx="416" cy="566" r="5" fill="#ff5c8a"/><text x="428" y="570">LLM agent</text>
+     <rect x="521" y="561" width="10" height="10" fill="#8fd3ff"/><text x="538" y="570">deterministic code</text>
+     <path d="M670 560l6 6-6 6-6-6z" fill="#fff"/><text x="684" y="570">human decision (graph pauses)</text>
+     <line x1="890" y1="566" x2="930" y2="566" stroke="#ff5c8a" stroke-width="2.5"/><text x="938" y="570">data crossing a trust boundary</text>
+    </g>
+   </svg>
+   </div>
+   <figcaption>Every request, human or agent, enters through the same gateway: the UI hides pages, but the API enforces role, department and assignment on each call. Only redacted text reaches the external model, policy retrieval stays local, and every action lands in the hash-chained audit trail.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band" id="graph">
+ <div class="wrap">
+  <h2>The assessment graph stores a version, then pauses for people</h2>
+  <p>One LangGraph thread per assessment, checkpointed in Redis, so it survives restarts and can wait days for an owner or reviewer. Every pass runs through to Persist before anyone is asked a question, so the version they answer against is already stored. Specialists run in parallel; only the ones a routing rule selects are invoked, and a pass after new answers repeats only the specialists that own those controls.</p>
+  <figure class="diagram">
+   <div class="scroll">
+   <svg viewBox="0 0 1200 730" role="img" aria-label="Assessment graph as built. Prepare builds the sanitised corpus, understanding extracts a quoted profile, and a rule-based orchestrator fans out to six specialist agents. Evidence and gap analysis is followed by the policy engine, the risk agent, the risk engine, the report agent and persist. Persist then pauses for the owner when questions are open, or for the security analyst when they are not. An answer starts a new version from Prepare and re-runs only specialists that own the answered controls. The analyst and the approver can request information, send the case back, or record a decision.">
+    <defs>
+     <marker id="bs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8fd3ff"/></marker>
+     <marker id="bw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffffff"/></marker>
+    </defs>
+    <path d="M990 390V28H75V178" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#bw)"/>
+    <text x="560" y="20" text-anchor="middle" font-size="12" fill="#fff">answered → Prepare again → version n+1, only specialists that own those controls</text>
+    <rect x="20" y="180" width="110" height="64" rx="6" fill="#0f3157" stroke="#8fd3ff"/>
+    <text x="75" y="206" text-anchor="middle" font-size="13" font-weight="600" fill="#fff">Prepare</text><text x="75" y="226" text-anchor="middle" font-size="11" fill="#b9cde2">sanitise · scan</text>
+    <rect x="160" y="180" width="130" height="64" rx="6" fill="#0f3157" stroke="#ff5c8a"/>
+    <text x="225" y="206" text-anchor="middle" font-size="13" font-weight="600" fill="#fff">Understanding</text><text x="225" y="226" text-anchor="middle" font-size="11" fill="#b9cde2">facts + quotes</text>
+    <rect x="320" y="180" width="120" height="64" rx="6" fill="#0f3157" stroke="#8fd3ff"/>
+    <text x="380" y="206" text-anchor="middle" font-size="13" font-weight="600" fill="#fff">Orchestrator</text><text x="380" y="226" text-anchor="middle" font-size="11" fill="#b9cde2">route by profile</text>
+    <g stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#bs)"><line x1="130" y1="212" x2="158" y2="212"/><line x1="290" y1="212" x2="318" y2="212"/></g>
+    <g fill="#0f3157" stroke="#ff5c8a">
+     <rect x="480" y="60" width="200" height="44" rx="5"/><rect x="480" y="112" width="200" height="44" rx="5"/><rect x="480" y="164" width="200" height="44" rx="5"/><rect x="480" y="216" width="200" height="44" rx="5"/><rect x="480" y="268" width="200" height="44" rx="5"/><rect x="480" y="320" width="200" height="44" rx="5"/>
+    </g>
+    <g font-size="12.5" font-weight="600" fill="#fff"><text x="492" y="78">Privacy &amp; data</text><text x="492" y="130">Application security</text><text x="492" y="182">AI governance</text><text x="492" y="234">Vendor risk</text><text x="492" y="286">Logging &amp; monitoring</text><text x="492" y="338">Model governance</text></g>
+    <g font-size="11" fill="#b9cde2"><text x="492" y="96">AI-002 · 013 · 020</text><text x="492" y="148">AI-005 · 009 · 010 · 011 · 014</text><text x="492" y="200">AI-001 · 003 · 007</text><text x="492" y="252">AI-006 · 015</text><text x="492" y="304">AI-004 · 017</text><text x="492" y="356">AI-012 · 016 · 018 · 019</text></g>
+    <g stroke="#8fd3ff" stroke-width="1.2" fill="none" marker-end="url(#bs)">
+     <path d="M440 212C460 212 458 82 478 82"/><path d="M440 212C460 212 458 134 478 134"/><path d="M440 212C460 212 458 186 478 186"/><path d="M440 212C460 212 458 238 478 238"/><path d="M440 212C460 212 458 290 478 290"/><path d="M440 212C460 212 458 342 478 342"/>
+    </g>
+    <g stroke="#ff5c8a" stroke-width="1.2" fill="none">
+     <path d="M680 82C700 82 700 212 718 212"/><path d="M680 134C700 134 700 212 718 212"/><path d="M680 186C700 186 700 212 718 212"/><path d="M680 238C700 238 700 212 718 212"/><path d="M680 290C700 290 700 212 718 212"/><path d="M680 342C700 342 700 212 718 212"/>
+    </g>
+    <rect x="480" y="398" width="200" height="44" rx="5" fill="#0f3157" stroke="#8fd3ff"/>
+    <text x="492" y="416" font-size="12.5" font-weight="600" fill="#fff">Policy KB (RAG)</text><text x="492" y="434" font-size="11" fill="#b9cde2">control-ID lookup + semantic</text>
+    <line x1="580" y1="398" x2="580" y2="368" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#bs)"/>
+    <text x="588" y="388" font-size="11" fill="#b9cde2">chunks with IDs</text>
+    <rect x="720" y="180" width="140" height="64" rx="6" fill="#0f3157" stroke="#ff5c8a"/>
+    <text x="790" y="206" text-anchor="middle" font-size="13" font-weight="600" fill="#fff">Evidence &amp; gap</text><text x="790" y="226" text-anchor="middle" font-size="11" fill="#b9cde2">verify · find gaps</text>
+    <path d="M790 244V470H90V500" fill="none" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#bs)"/>
+    <text x="800" y="360" font-size="11" fill="#b9cde2">then, in order</text>
+    <g fill="#0f3157" stroke="#8fd3ff"><rect x="20" y="500" width="132" height="70" rx="6"/><rect x="312" y="500" width="132" height="70" rx="6"/><rect x="604" y="500" width="132" height="70" rx="6"/></g>
+    <g fill="#0f3157" stroke="#ff5c8a"><rect x="166" y="500" width="132" height="70" rx="6"/><rect x="458" y="500" width="132" height="70" rx="6"/></g>
+    <g font-size="13" font-weight="600" fill="#fff" text-anchor="middle"><text x="86" y="530">Policy engine</text><text x="232" y="530">Risk agent</text><text x="378" y="530">Risk engine</text><text x="524" y="530">Report agent</text><text x="670" y="530">Persist</text></g>
+    <g font-size="11" fill="#b9cde2" text-anchor="middle"><text x="86" y="550">statuses by rule</text><text x="232" y="550">proposes D·B·A·E</text><text x="378" y="550">score · AI-008</text><text x="524" y="550">summary · actions</text><text x="670" y="550">version n · audit</text></g>
+    <g stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#bs)"><line x1="152" y1="535" x2="164" y2="535"/><line x1="298" y1="535" x2="310" y2="535"/><line x1="444" y1="535" x2="456" y2="535"/><line x1="590" y1="535" x2="602" y2="535"/></g>
+    <line x1="736" y1="535" x2="768" y2="535" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#bs)"/>
+    <path d="M808 495L848 535L808 575L768 535Z" fill="#0f3157" stroke="#8fd3ff"/>
+    <text x="808" y="539" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">open Q?</text>
+    <line x1="848" y1="520" x2="888" y2="470" stroke="#fff" stroke-width="1.5" marker-end="url(#bw)"/>
+    <text x="878" y="488" font-size="11" fill="#fff">yes</text>
+    <rect x="890" y="390" width="200" height="78" rx="6" fill="#143a63" stroke="#fff" stroke-width="2"/>
+    <text x="990" y="418" text-anchor="middle" font-size="13" font-weight="600" fill="#fff">Owner answers</text>
+    <text x="990" y="438" text-anchor="middle" font-size="11" fill="#b9cde2">interrupt() · NEEDS_INFO</text>
+    <text x="990" y="456" text-anchor="middle" font-size="11" fill="#b9cde2">skip leaves gaps UNKNOWN</text>
+    <path d="M808 575V640H470V620" fill="none" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#bs)"/>
+    <text x="820" y="600" font-size="11" fill="#b9cde2">no, or owner skips</text>
+    <g fill="#143a63" stroke="#fff" stroke-width="2"><rect x="20" y="610" width="150" height="58" rx="6"/><rect x="190" y="610" width="150" height="58" rx="6"/><rect x="360" y="610" width="150" height="58" rx="6"/></g>
+    <g font-size="13" font-weight="600" fill="#fff" text-anchor="middle"><text x="95" y="634">Analyst review</text><text x="265" y="634">Approver</text><text x="435" y="634">Final decision</text></g>
+    <g font-size="11" fill="#b9cde2" text-anchor="middle"><text x="95" y="652">comment · rerun</text><text x="265" y="652">approve · reject</text><text x="435" y="652">record · notify</text></g>
+    <g stroke="#fff" stroke-width="1.5" marker-end="url(#bw)"><line x1="170" y1="639" x2="188" y2="639"/><line x1="340" y1="639" x2="358" y2="639"/></g>
+    <g font-size="12" fill="#b9cde2">
+     <circle cx="560" cy="700" r="5" fill="#ff5c8a"/><text x="572" y="704">LLM agent</text>
+     <rect x="670" y="695" width="10" height="10" fill="#8fd3ff"/><text x="686" y="704">deterministic code</text>
+     <rect x="830" y="695" width="10" height="10" fill="#143a63" stroke="#fff" stroke-width="2"/><text x="846" y="704">interrupt</text>
+     <text x="560" y="724">Request info returns to the owner. Rerun, from the analyst, starts again at Prepare.</text>
+    </g>
+   </svg>
+   </div>
+   <figcaption>The orchestrator is code, not a model: it routes on the extracted profile (an external provider triggers Vendor risk, employee data triggers Governance and Privacy, autonomy triggers extra security checks), so routing is explainable and unit-testable. Statuses, the risk score and AI-008 are also code. The owner pause happens after Persist, so each round of answers is a new immutable version.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band" id="wrapper">
+ <div class="wrap">
+  <h2>Every agent passes the same six controls</h2>
+  <p>The platform is itself an AI system, so its own agents are registered in <code>catalogue.yaml</code> (owner, model profile, allowed tools, prompt version, output schema) and checked against AI-001 to AI-008 like any submitted app.</p>
+  <figure class="diagram small">
+   <div class="scroll">
+   <svg viewBox="0 0 1200 130" role="img" aria-label="Per-agent control wrapper: untrusted input is fenced and redacted, the agent runs with allow-listed tools only, its output is schema-checked with retry and a fallback model, a verifier confirms every quote and citation exists, status rules downgrade unsupported claims to UNKNOWN, and a trace span, execution row and audit event are recorded.">
+    <defs><marker id="cs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8fd3ff"/></marker></defs>
+    <g fill="#0f3157" stroke="#8fd3ff"><rect x="5" y="30" width="160" height="64" rx="6"/><rect x="417" y="30" width="160" height="64" rx="6"/><rect x="623" y="30" width="160" height="64" rx="6"/><rect x="829" y="30" width="160" height="64" rx="6"/><rect x="1035" y="30" width="160" height="64" rx="6"/></g>
+    <rect x="211" y="30" width="160" height="64" rx="6" fill="#0f3157" stroke="#ff5c8a"/>
+    <g font-size="13" font-weight="600" fill="#fff" text-anchor="middle"><text x="85" y="57">Untrusted input</text><text x="291" y="57">Agent</text><text x="497" y="57">Schema check</text><text x="703" y="57">Evidence verifier</text><text x="909" y="57">Status rules</text><text x="1115" y="57">Record</text></g>
+    <g font-size="11" fill="#b9cde2" text-anchor="middle"><text x="85" y="77">fenced · redacted</text><text x="291" y="77">allow-listed tools only</text><text x="497" y="77">retry · fallback model</text><text x="703" y="77">quote + citation exist</text><text x="909" y="77">no evidence → UNKNOWN</text><text x="1115" y="77">span · execution · audit</text></g>
+    <g stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#cs)"><line x1="165" y1="62" x2="209" y2="62"/><line x1="371" y1="62" x2="415" y2="62"/><line x1="577" y1="62" x2="621" y2="62"/><line x1="783" y1="62" x2="827" y2="62"/><line x1="989" y1="62" x2="1033" y2="62"/></g>
+    <text x="5" y="120" font-size="12" fill="#b9cde2">A quote that is not a verbatim substring of the submission, a document or an owner answer is dropped; a policy chunk ID that was not retrieved is dropped; a claim left with no evidence cannot be COMPLIANT.</text>
+   </svg>
+   </div>
+  </figure>
+ </div>
+</section>
+
+<section class="band" id="lifecycle">
+ <div class="wrap">
+  <h2>Assessments are versioned, never overwritten</h2>
+  <figure class="diagram small">
+   <div class="scroll">
+   <svg viewBox="0 0 1200 190" role="img" aria-label="Lifecycle: draft, submitted, analysing, security review, governance review, then approved, approved with conditions or rejected. Analysing can move to needs info when gaps are found and return after answers; security review and governance review can also request info.">
+    <defs><marker id="ds" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8fd3ff"/></marker></defs>
+    <g fill="#0f3157" stroke="#8fd3ff"><rect x="20" y="62" width="150" height="40" rx="20"/><rect x="200" y="62" width="150" height="40" rx="20"/><rect x="380" y="62" width="150" height="40" rx="20"/></g>
+    <g fill="#143a63" stroke="#fff" stroke-width="2"><rect x="560" y="62" width="150" height="40" rx="20"/><rect x="740" y="62" width="150" height="40" rx="20"/><rect x="380" y="140" width="150" height="40" rx="20"/></g>
+    <g fill="#0f3157" stroke="#ff5c8a"><rect x="960" y="12" width="220" height="40" rx="20"/><rect x="960" y="62" width="220" height="40" rx="20"/><rect x="960" y="112" width="220" height="40" rx="20"/></g>
+    <g font-size="12" font-weight="600" fill="#fff" text-anchor="middle"><text x="95" y="86">DRAFT</text><text x="275" y="86">SUBMITTED</text><text x="455" y="86">ANALYSING</text><text x="635" y="86">SECURITY REVIEW</text><text x="815" y="86">GOVERNANCE REVIEW</text><text x="455" y="164">NEEDS INFO</text><text x="1070" y="36">APPROVED</text><text x="1070" y="86">APPROVED WITH CONDITIONS</text><text x="1070" y="136">REJECTED</text></g>
+    <g stroke="#8fd3ff" stroke-width="1.5" fill="none" marker-end="url(#ds)"><line x1="170" y1="82" x2="198" y2="82"/><line x1="350" y1="82" x2="378" y2="82"/><line x1="530" y1="82" x2="558" y2="82"/><line x1="710" y1="82" x2="738" y2="82"/><path d="M890 82C925 82 925 32 958 32"/><line x1="890" y1="82" x2="958" y2="82"/><path d="M890 82C925 82 925 132 958 132"/><line x1="440" y1="102" x2="440" y2="138"/><line x1="470" y1="138" x2="470" y2="104"/><path d="M635 102V160H532"/><path d="M815 102V160H640"/></g>
+    <g font-size="11" fill="#b9cde2"><text x="432" y="124" text-anchor="end">gaps</text><text x="478" y="124">answers → v+1</text><text x="728" y="176" text-anchor="middle">request info</text></g>
+   </svg>
+   </div>
+   <figcaption>Each pass through the graph writes a new assessment version with its own findings, evidence, agent metadata and reviews. A FAILED state (agent retries exhausted) returns the assessment to an analyst with the error, never to a silent default.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band" id="walk">
+ <div class="wrap">
+  <h2>How it works, from login to decision</h2>
+  <ol class="steps">
+   <li><b>Sign in.</b> Argon2 password, JWT bound to a live session row. Role, department and permissions are reloaded from the database on every request, so a revoked role takes effect at once.</li>
+   <li><b>Submit.</b> The project owner fills the structured form (business, technical, data, AI behaviour) and attaches PDF, DOCX, MD or TXT files, or starts from scenario A, B or C. Saved as DRAFT until submitted.</li>
+   <li><b>Prepare.</b> The gateway checks schema and size, rejects macro-bearing or mismatched files, extracts text, scans it for injection and secrets, and redacts PII with Presidio. An injected line is quarantined and the run continues. A project ID and ASSESSMENT-2026-NNNN are issued and an analyst in the department's scope is auto-assigned.</li>
+   <li><b>Understand.</b> The understanding agent turns the brief into a structured profile (data types, provider, autonomy, oversight, exposure), each fact with the verbatim quote it came from.</li>
+   <li><b>Route.</b> The rule-based orchestrator picks specialists and controls from the profile: external provider → vendor risk; employee or customer data → privacy and governance; autonomy → extra security checks.</li>
+   <li><b>Analyse.</b> Specialists run in parallel. Each retrieves its controls' policy text from the local knowledge base (exact control-ID lookup plus semantic search) and returns findings that cite both a policy chunk ID and evidence quotes.</li>
+   <li><b>Verify and find gaps.</b> The evidence agent compares findings with each control's required evidence, flags missing or contradictory statements, and drafts targeted multiple-choice questions. A deterministic verifier drops any quote or citation that does not exist.</li>
+   <li><b>Decide statuses.</b> The policy engine applies rules: COMPLIANT and PARTIALLY_COMPLIANT need verified evidence, NON_COMPLIANT needs evidence of a violation, NOT_APPLICABLE needs a matching applicability rule, everything else is UNKNOWN. AI-008 is not set here.</li>
+   <li><b>Score risk.</b> The risk agent proposes D, B, A, E levels with reasons; the risk engine clamps them against hard floors, computes (D+B+A+E)/16×100, applies escalation rules and sets AI-008 (UNKNOWN and review required when the case is High, Critical or escalated; otherwise NOT_APPLICABLE).</li>
+   <li><b>Report and persist.</b> The report agent writes the executive summary, gaps, prioritised remediation and deployment prerequisites from the fixed findings; it cannot change a status. Persist writes version n before anyone is asked a question. JSON, Markdown and PDF exports.</li>
+   <li><b>Clarify.</b> If questions are still open, the graph pauses (NEEDS_INFO) on that stored version. The owner answers or skips; answers become evidence, only specialists that own the answered controls re-run, and version n+1 is written. Skipped answers stay UNKNOWN.</li>
+   <li><b>Security review.</b> The assigned analyst comments, challenges findings (a proposed override stored beside the AI finding, never over it), adds remediation, requests info or marks the review complete.</li>
+   <li><b>Governance decision.</b> An approver who did not submit or review the project approves, approves with conditions, rejects, requests info or requires more review. Critical open findings block approval; the owner is notified and everything is audited.</li>
+  </ol>
+ </div>
+</section>
+
+<section class="band" id="roles">
+ <div class="wrap">
+  <h2>Four roles, enforced in the API and the query layer</h2>
+  <p>A user never gains access by changing an ID in a URL: every project query is filtered by ownership, department scope or assignment before it runs, and an out-of-scope ID returns 404, not 403, so existence is not leaked.</p>
+  <div class="scroll">
+  <table class="stack">
+   <thead><tr><th>Capability</th><th>Admin</th><th>Project owner</th><th>Security analyst</th><th>Governance approver</th></tr></thead>
+   <tbody>
+    <tr><td>Submit, edit project</td><td class="c y">yes</td><td class="c y">own</td><td class="c n">no</td><td class="c n">no</td></tr>
+    <tr><td>View projects</td><td class="c y">metadata, all</td><td class="c y">own + dept</td><td class="c y">scope + assigned</td><td class="c y">scope + awaiting</td></tr>
+    <tr><td>View findings and evidence</td><td class="c p">audited reason</td><td class="c y">own</td><td class="c y">scope</td><td class="c y">scope</td></tr>
+    <tr><td>Start or re-run assessment</td><td class="c y">yes</td><td class="c y">own</td><td class="c y">assigned</td><td class="c n">no</td></tr>
+    <tr><td>Answer questions, add evidence</td><td class="c y">yes</td><td class="c y">own</td><td class="c y">assigned</td><td class="c y">scope</td></tr>
+    <tr><td>Comment, recommend remediation</td><td class="c y">yes</td><td class="c n">no</td><td class="c y">yes</td><td class="c y">yes</td></tr>
+    <tr><td>Request info or further review</td><td class="c y">yes</td><td class="c n">no</td><td class="c y">yes</td><td class="c y">yes</td></tr>
+    <tr><td>Propose status override</td><td class="c n">no</td><td class="c n">no</td><td class="c y">proposes</td><td class="c y">accepts</td></tr>
+    <tr><td>Approve or reject</td><td class="c n">no</td><td class="c n">no</td><td class="c n">no</td><td class="c y">not own, not reviewed</td></tr>
+    <tr><td>Users, roles, departments</td><td class="c y">yes</td><td class="c n">no</td><td class="c n">no</td><td class="c n">no</td></tr>
+    <tr><td>Policy versions, agent config</td><td class="c y">yes</td><td class="c n">no</td><td class="c n">no</td><td class="c n">no</td></tr>
+    <tr><td>Audit logs</td><td class="c y">all</td><td class="c n">no</td><td class="c y">scope</td><td class="c y">scope</td></tr>
+    <tr><td>Export report</td><td class="c y">yes</td><td class="c y">own</td><td class="c y">assigned</td><td class="c y">assigned</td></tr>
+   </tbody>
+  </table>
+  </div>
+  <p class="note">Nobody, including admin, can edit or delete audit records or past assessment versions: SQLite triggers reject UPDATE and DELETE, and each audit row hashes the previous one.</p>
+ </div>
+</section>
+
+<section class="band" id="agents">
+ <div class="wrap">
+  <h2>Ten agents, each with one job and no write access</h2>
+  <div class="scroll">
+  <table class="stack">
+   <thead><tr><th>Agent</th><th>Kind</th><th>Controls</th><th>Tools (read-only)</th><th>Returns</th></tr></thead>
+   <tbody>
+    <tr><td>Orchestrator</td><td><span class="tag y">rules</span></td><td>all</td><td>none</td><td>agent plan, control set</td></tr>
+    <tr><td>Use-case understanding</td><td><span class="tag p">LLM</span></td><td>input</td><td>submission, documents</td><td>project profile + quotes</td></tr>
+    <tr><td>Privacy &amp; data protection</td><td><span class="tag p">LLM</span></td><td>AI-002, 013, 020</td><td>policy search, profile</td><td>control findings</td></tr>
+    <tr><td>Application security</td><td><span class="tag p">LLM</span></td><td>AI-005, 009, 010, 011, 014</td><td>policy search, profile</td><td>control findings</td></tr>
+    <tr><td>AI governance</td><td><span class="tag p">LLM</span></td><td>AI-001, 003, 007</td><td>policy search, profile</td><td>control findings</td></tr>
+    <tr><td>Vendor risk</td><td><span class="tag p">LLM</span></td><td>AI-006, 015</td><td>policy search, vendor register</td><td>control findings</td></tr>
+    <tr><td>Logging &amp; monitoring</td><td><span class="tag p">LLM</span></td><td>AI-004, 017</td><td>policy search, profile</td><td>control findings</td></tr>
+    <tr><td>Model governance &amp; evaluation</td><td><span class="tag p">LLM</span></td><td>AI-012, 016, 018, 019</td><td>policy search, profile</td><td>control findings</td></tr>
+    <tr><td>Evidence &amp; gap analysis</td><td><span class="tag p">LLM</span> + <span class="tag y">verifier</span></td><td>all applicable</td><td>findings, evidence index</td><td>gaps, contradictions, questions, confidence</td></tr>
+    <tr><td>Risk assessment</td><td><span class="tag p">LLM</span> → <span class="tag y">engine</span></td><td>AI-008, set by the engine</td><td>profile, findings</td><td>proposed D, B, A, E; engine sets score and AI-008</td></tr>
+    <tr><td>Recommendation &amp; report</td><td><span class="tag p">LLM</span></td><td>all</td><td>final findings, risk</td><td>summary, remediation, prerequisites</td></tr>
+   </tbody>
+  </table>
+  </div>
+  <p class="note">No agent can write to the database, change a policy, change a status after the policy engine, or approve anything. Persistence is done by graph nodes in code.</p>
+ </div>
+</section>
+
+<section class="band" id="risk">
+ <div class="wrap">
+  <h2>Risk is computed, and it never replaces a control status</h2>
+  <div class="cols">
+   <div>
+    <div class="scroll">
+    <table class="stack">
+     <thead><tr><th>Level</th><th>D data</th><th>B impact</th><th>A autonomy</th><th>E exposure</th></tr></thead>
+     <tbody>
+      <tr><td>1</td><td>public</td><td>low</td><td>informational only</td><td>internal, no integrations</td></tr>
+      <tr><td>2</td><td>internal</td><td>moderate</td><td>drafts, a human acts</td><td>internal integrations</td></tr>
+      <tr><td>3</td><td>confidential</td><td>high</td><td>primary input to decisions</td><td>third-party AI or APIs</td></tr>
+      <tr><td>4</td><td>restricted</td><td>critical</td><td>acts autonomously</td><td>customer or public facing</td></tr>
+     </tbody>
+    </table>
+    </div>
+    <p class="note">Score = (D+B+A+E)/16×100. 25–39 Low · 40–59 Medium · 60–79 High · 80–100 Critical. Thresholds are prototype assumptions, versioned in config.</p>
+   </div>
+   <div>
+    <h3 style="margin-top:0">Escalation rules (independent of score)</h3>
+    <table>
+     <tbody>
+      <tr><td>ESC-001</td><td>Decisions about employment, credit or individuals → mandatory AI-008 governance review, tier at least High</td></tr>
+      <tr><td>ESC-002</td><td>Confidential or restricted data to an external provider without verified masking and DPA → escalate</td></tr>
+      <tr><td>ESC-003</td><td>Third-party AI provider not assessed → vendor review required</td></tr>
+      <tr><td>ESC-004</td><td>Any critical-severity NON_COMPLIANT finding → approval blocked until resolved</td></tr>
+      <tr><td>ESC-005</td><td>Autonomy level 4 → additional security review</td></tr>
+     </tbody>
+    </table>
+    <h3>Worked examples (expected)</h3>
+    <table>
+     <tbody>
+      <tr><td>A · support copilot</td><td>D3 B2 A2 E3 = 62.5 High · ESC-002, ESC-003 pending answers</td></tr>
+      <tr><td>B · security assistant</td><td>D4 B3 A2 E2 = 68.8 High · privileged log access</td></tr>
+      <tr><td>C · HR promotions</td><td>D3 B4 A3 E1 = 68.8 High · ESC-001 mandatory review</td></tr>
+     </tbody>
+    </table>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="data">
+ <div class="wrap">
+  <h2>Data model: the PRD's tables, plus three for separation of duties</h2>
+  <div class="cols">
+   <table>
+    <tbody>
+     <tr><td>Identity</td><td>users, roles, permissions, role_permissions, user_roles, departments, user_scopes, auth_sessions</td></tr>
+     <tr><td>Projects</td><td>projects, project_data_profiles, project_documents, project_assignments</td></tr>
+     <tr><td>Policy</td><td>governance_policies (versioned), policy_chunks (+ sqlite-vec and FTS5 indexes)</td></tr>
+     <tr><td>Assessment</td><td>assessments (case and LangGraph thread), assessment_versions (immutable result), assessment_findings, assessment_evidence, finding_overrides</td></tr>
+    </tbody>
+   </table>
+   <table>
+    <tbody>
+     <tr><td>Workflow</td><td>clarification_requests, assessment_reviews, remediation_actions, notifications</td></tr>
+     <tr><td>AI execution</td><td>agent_executions (model, prompt version and hash, tokens, latency, retries, validation result, trace ID), guardrail_events</td></tr>
+     <tr><td>Audit</td><td>audit_events: actor, action, resource, request ID, source IP, prev_hash → hash; append-only by trigger</td></tr>
+     <tr><td>Added</td><td>user_scopes, project_assignments, finding_overrides keep human changes beside, not over, AI output</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="decisions">
+ <div class="wrap">
+  <h2>Locked decisions where the build differs from the PRD</h2>
+  <div class="scroll">
+  <table class="stack">
+   <thead><tr><th>Topic</th><th>PRD suggests</th><th>Locked</th><th>Why</th></tr></thead>
+   <tbody>
+    <tr><td>Frontend</td><td>Next.js, TypeScript, Tailwind</td><td>Streamlit, API-only client</td><td>One language for a take-home; the API is the security boundary, so the UI is swappable</td></tr>
+    <tr><td>Database</td><td>PostgreSQL + pgvector</td><td>SQLite (WAL, FKs, triggers) + sqlite-vec + FTS5</td><td>Zero infrastructure; same pattern of vectors beside rows; Postgres is a URL and migration away</td></tr>
+    <tr><td>LLM, embeddings</td><td>OpenAI API and embeddings</td><td>OpenRouter (Grok 4.7 → Claude Haiku), local fastembed</td><td>Provider fallback; policy text never leaves Acme for embedding</td></tr>
+    <tr><td>Observability</td><td>LangSmith</td><td>Arize Phoenix (local OpenTelemetry) + structlog</td><td>Self-hosted, no trace data leaves the machine</td></tr>
+    <tr><td>Documents</td><td>Docling, object storage</td><td>pypdf, python-docx; local store with sha256</td><td>Light dependencies; Docling and ClamAV are the production path</td></tr>
+    <tr><td>Orchestrator</td><td>An agent</td><td>Rules R-01..R-09 in code</td><td>Explainable, testable routing; agents still do all analysis</td></tr>
+    <tr><td>Clarification</td><td>Pause before scoring</td><td>Every pass persists a version first, then pauses for the owner</td><td>The version the owner answers against is reproducible</td></tr>
+    <tr><td>Injection hit</td><td>Block the assessment</td><td>Quarantine the line, record it, continue</td><td>One malicious line must not let a submitter stop their own assessment</td></tr>
+    <tr><td>AI-015 owner</td><td>Security and vendor</td><td>Vendor agent only</td><td>The catalogue requires exactly one owner per control</td></tr>
+    <tr><td>AI-008</td><td>Governance agent, qualitative</td><td>Risk engine: UNKNOWN when High, Critical or escalated, else NOT_APPLICABLE</td><td>The recorded governance decision is the evidence</td></tr>
+    <tr><td>Overrides</td><td>"controlled review workflow"</td><td>Analyst proposes, approver accepts; AI finding immutable</td><td>Human changes recorded separately, per PRD 10 phase 8</td></tr>
+    <tr><td>Admin data access</td><td>Sees all projects, yet not confidential data</td><td>Metadata always; findings only with an audited reason</td><td>Resolves the PRD's own contradiction</td></tr>
+    <tr><td>Analyst/approver submit</td><td>Optional</td><td>No</td><td>Keeps separation of duties simple to prove</td></tr>
+    <tr><td>Controls</td><td>AI-001..008 + proposed 009..020</td><td>All 20; 001..008 drive the headline, 009..020 shown as extension</td><td>Brief stays intact, extension visible but separate</td></tr>
+    <tr><td>Notifications, PDF</td><td>Notifications, PDF export</td><td>In-app notifications; fpdf2 PDF + JSON + Markdown</td><td>No email infrastructure needed</td></tr>
+   </tbody>
+  </table>
+  </div>
+  <p class="note">Production path: Postgres + pgvector, Entra ID SSO with RS256, Key Vault for secrets, private model endpoint for restricted data, Docling + ClamAV, managed OpenTelemetry backend, CI gates on evaluation scores.</p>
+ </div>
+</section>
+
+</body>
+</html>

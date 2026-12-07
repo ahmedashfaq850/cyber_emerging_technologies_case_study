@@ -1,0 +1,70 @@
+# Role-based access control policy (PRD section 3; Layer 1 security of this platform).
+#
+# Single source of truth for roles and permissions, validated at start-up and
+# synced to the roles / permissions / role_permissions tables.
+#
+# Permissions say WHAT a role may do. WHICH projects it may do it to is decided
+# separately by data-level scope (app/projects/access.py): ownership, department
+# scope (user_scopes) and assignment (project_assignments).
+#
+# Separation of duties:
+#   * admin manages identities and policies but can never approve or reject;
+#   * project owners never review or approve, not even their own project;
+#   * analysts recommend, approvers decide; the same person cannot do both on
+#     one project (enforced in app/reviews/service.py).
+version: 2
+
+permissions:
+  dashboard:view:            View the role dashboard
+  projects:create:           Create, edit and submit AI project submissions (own projects)
+  projects:read:             Read projects within the caller's data scope
+  projects:read_all:         Read metadata of every project (admin oversight)
+  assessments:run:           Start or re-run an assessment on a project in scope
+  assessments:read:          Read findings, evidence and reports within scope
+  findings:break_glass:      Read findings outside normal scope with an audited reason
+  evidence:provide:          Answer clarification questions and add evidence
+  review:comment:            Add comments and recommend remediation
+  review:request_info:       Request more information or further review
+  review:override_propose:   Propose a change to an AI finding's status (with justification)
+  review:security_complete:  Mark the security review complete
+  governance:decide:         Approve, approve with conditions or reject an assessment
+  governance:override_decide: Accept or reject a proposed finding override
+  reports:export:            Export assessment reports (JSON, Markdown, PDF)
+  policies:read:             Read governance policies and versions
+  policies:manage:           Publish new governance policy versions
+  catalogue:read:            Read the AI agent catalogue of this platform
+  users:read:                List users, roles and scopes
+  users:manage:              Create, update, deactivate users; assign roles and scopes
+  audit:read:                Read the audit trail within scope
+  audit:read_all:            Read the full audit trail and verify its integrity
+
+roles:
+  admin:
+    description: Platform administrator - users, roles, departments, policies, configuration. Never approves.
+    department: platform
+    privileged: true
+    permissions: [dashboard:view, projects:create, projects:read, projects:read_all, assessments:run,
+                  findings:break_glass, evidence:provide, review:comment, review:request_info,
+                  reports:export, policies:read, policies:manage, catalogue:read, users:read, users:manage,
+                  audit:read, audit:read_all]
+
+  project_owner:
+    description: Submits AI projects for assessment and provides additional information
+    department: business
+    permissions: [dashboard:view, projects:create, projects:read, assessments:run, assessments:read,
+                  evidence:provide, reports:export, policies:read]
+
+  security_analyst:
+    description: Reviews AI findings, investigates security gaps, recommends remediation
+    department: cyber_governance
+    permissions: [dashboard:view, projects:read, assessments:run, assessments:read, evidence:provide,
+                  review:comment, review:request_info, review:override_propose, review:security_complete,
+                  reports:export, policies:read, catalogue:read, audit:read]
+
+  governance_approver:
+    description: Reviews completed assessments and records the final governance decision
+    department: cyber_governance
+    privileged: true
+    permissions: [dashboard:view, projects:read, assessments:read, evidence:provide, review:comment,
+                  review:request_info, governance:decide, governance:override_decide, reports:export,
+                  policies:read, catalogue:read, audit:read]
